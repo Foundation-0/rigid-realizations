@@ -4,7 +4,7 @@
 
 A framework is a set of points joined by bars of fixed length. A minimally rigid framework holds its shape, but flexes if any one bar is removed. In the plane its graph is called a Laman graph. With the lengths given, it can be built in only finitely many ways, not counting moving or turning it as a whole. These ways are the solutions of a system of polynomial equations. Counting them with complex numbers gives an upper bound, but only the real solutions are shapes that can actually be built.
 
-For an 8-vertex graph (L136) and a 9-vertex graph (L344), the literature gives bar lengths for which every solution is real (Bartzos et al. 2018). For the 10-vertex graph L880, which has 880 complex solutions, prior literature had Maple-certified r_2(L880) ≥ 860 and reported 868 solutions numerically via homotopy continuation. This project claims (pending independent verification) a certificate that all 880 realizations of L880 are real (r_2(10) = c_2(10) = 880), which would raise the asymptotic lower bound for real planar realizations from 430^(1/7) ≈ 2.377989^n to 440^(1/7) ≈ 2.385811^n. Committed baseline certificates at Bartzos et al.'s published lengths support r_2 ≥ 868 in the plane and r_3 ≥ 132 for G160 in 3D (also pending independent verification), checked by zero-float verifiers in the L880 bundle.
+For an 8-vertex graph (L136) and a 9-vertex graph (L344), the literature gives bar lengths for which every solution is real (Bartzos et al. 2018). For the 10-vertex graph L880, which has 880 complex solutions, prior literature had Maple-certified r_2(L880) ≥ 860 and reported 868 solutions numerically via homotopy continuation. This project claims (pending independent verification) a certificate that all 880 realizations of L880 are real (r_2(10) = c_2(10) = 880), which would raise the asymptotic lower bound for real planar realizations from 430^(1/7) ≈ 2.377989^n to 440^(1/7) ≈ 2.385811^n. Committed baseline certificates at Bartzos et al.'s published lengths support r_2 ≥ 868 in the plane and r_3 ≥ 132 for G160 in 3D. The [spatial dossier](notes/tetrahedral-chain/README.md) rechecks 132, reproduces the later 144 witness and presents a tetrahedral chain for review.
 
 Part of Foundation0's physics and mathematics work ([physics0](https://github.com/Foundation-0/physics0) and [math0](https://github.com/Foundation-0/math0)). It began in Foundation0's [scouting of 18-19 October 2026](https://github.com/Foundation-0/f0/tree/main/deep-fields). Related projects: [incentre-lattices](https://github.com/Foundation-0/incentre-lattices) (rigidity) and [point-charges](https://github.com/Foundation-0/point-charges) (certified counts of solutions).
 
@@ -20,7 +20,9 @@ The L880 paper in the bundle is reserved on Zenodo at [https://doi.org/10.5281/z
 | L880 | 2D | 10 | 880 | 880 | claimed (pending independent verification) | Computer-assisted certificate in bundle; φ_10 = 1 if verified |
 | L880 (Bartzos) | 2D | 10 | 880 | ≥ 868 | claimed (pending independent verification) | Certified lower bound at unmodified Bartzos et al. lengths |
 | L2288 | 2D | 11 | 2288 | 2288 | claimed (VERIFIED by a separately written checker) | Certificate and proof in `rigid_realizations_l880_pr_bundle/results/l2288-all-2288-real/`; growth bound 1144^(1/8) ≈ 2.4116 by gluing along a triangle |
-| G160 | 3D | 8 | 160 | ≥ 132 | claimed (pending independent verification) | Certified lower bound at unmodified Bartzos et al. lengths |
+| G160 | 3D | 8 | 160 | ≥ 132 | replicated by a separate checker | [Audit of the original Bartzos et al. lengths](notes/tetrahedral-chain/baseline.md) |
+| G160 | 3D | 8 | 160 | ≥ 144 | replicated by a separate checker | [Besevic’s integer lengths](https://hexagonmath.org/2612.00246v2), [local certificate](notes/tetrahedral-chain/certs/g160.json) |
+| Tetrahedral chain | 3D | 5 + 4k | 4 · 64^k | 4 · 64^k | claimed, for review | [Proof and scope](notes/tetrahedral-chain/PROOF.md) for this family, counting mirrors separately |
 
 ### Glued Planar Lower Bounds (Claimed)
 - r_2(11) >= 1,760 (Henneberg-I step on L880; conditional on L880 certificate)
@@ -34,6 +36,9 @@ Certificates in `rigid_realizations_l880_pr_bundle/` are checked using pure-stdl
 To run the verifiers:
 
 ```bash
+# Audit the spatial chain, G160 witnesses and negative controls
+python3 -IB notes/tetrahedral-chain/audit.py
+
 # Verify all 880 real realizations of L880 via interval Krawczyk method
 python3 rigid_realizations_l880_pr_bundle/scripts/verify_l880_krawczyk.py
 
