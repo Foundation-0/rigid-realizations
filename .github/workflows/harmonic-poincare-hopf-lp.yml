@@ -9,69 +9,195 @@ on:
     paths:
       - "studies/harmonic-poincare-hopf-lp/**"
       - ".github/workflows/harmonic-poincare-hopf-lp.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   python-and-c11-verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 
       - name: Exact Python Krawczyk verification (3x -I parity)
         working-directory: studies/harmonic-poincare-hopf-lp
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+          PYTHONDONTWRITEBYTECODE: "1"
         run: |
-          python3 -I -B python/verify_harmonic_krawczyk.py certificates/d*.json
-          python3 -I -O -B python/verify_harmonic_krawczyk.py certificates/d*.json
-          python3 -I -B -W error python/verify_harmonic_krawczyk.py certificates/d*.json
+          set -euo pipefail
+          tmpd="$(mktemp -d)"
+          trap 'rm -rf "${tmpd:?}"' EXIT
+          python3 -I -B python/verify_harmonic_krawczyk.py certificates/d*.json | tee "$tmpd/raw_b.txt"
+          python3 -I -O -B python/verify_harmonic_krawczyk.py certificates/d*.json > "$tmpd/raw_ob.txt"
+          python3 -I -B -W error python/verify_harmonic_krawczyk.py certificates/d*.json > "$tmpd/raw_we.txt"
+          sed -E 's/ \([0-9.]+s\)$//; s/ elapsed=[0-9.]+s$//' "$tmpd/raw_b.txt" > "$tmpd/norm_b.txt"
+          sed -E 's/ \([0-9.]+s\)$//; s/ elapsed=[0-9.]+s$//' "$tmpd/raw_ob.txt" > "$tmpd/norm_ob.txt"
+          sed -E 's/ \([0-9.]+s\)$//; s/ elapsed=[0-9.]+s$//' "$tmpd/raw_we.txt" > "$tmpd/norm_we.txt"
+          cmp -s "$tmpd/norm_b.txt" "$tmpd/norm_ob.txt"
+          cmp -s "$tmpd/norm_b.txt" "$tmpd/norm_we.txt"
 
-      - name: Strict ISO C11 certifier (-O3 + --bench and ASan/UBSan)
+      - name: Strict ISO C11 certifier (-Wpedantic -O3 + --bench and ASan/UBSan)
         working-directory: studies/harmonic-poincare-hopf-lp
         run: |
-          cc -std=c11 -Wall -Wextra -Werror -O3 c/harmonic_cert.c -o /tmp/harmonic_cert_o3
-          /tmp/harmonic_cert_o3 --bench 5 certificates/d*.json
-          cc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer c/harmonic_cert.c -o /tmp/harmonic_cert_asan
-          /tmp/harmonic_cert_asan certificates/d*.json
+          set -euo pipefail
+          tmpd="$(mktemp -d)"
+          trap 'rm -rf "${tmpd:?}"' EXIT
+          cc -std=c11 -Wall -Wextra -Werror -Wpedantic -O3 c/harmonic_cert.c -o "$tmpd/harmonic_cert_o3"
+          "$tmpd/harmonic_cert_o3" --bench 5 certificates/d*.json
+          cc -std=c11 -Wall -Wextra -Werror -Wpedantic -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer c/harmonic_cert.c -o "$tmpd/harmonic_cert_asan"
+          "$tmpd/harmonic_cert_asan" certificates/d*.json
 
       - name: Mutation test suite (47 single-site mutants, 3x -I parity)
         working-directory: studies/harmonic-poincare-hopf-lp
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+          PYTHONDONTWRITEBYTECODE: "1"
         run: |
+          set -euo pipefail
           python3 -I -B tests/test_mutations.py
           python3 -I -O -B tests/test_mutations.py
           python3 -I -B -W error tests/test_mutations.py
 
   lean-pure-init-verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
-      - name: Install elan and Lean 4.36.0
+      - name: Cache Lean 4.36.0 toolchain
+        id: cache-lean4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ${{ runner.tool_cache }}/lean-4.36.0
+          key: lean4-v4.36.0-${{ runner.os }}-${{ runner.arch }}-2b7ab1ed
+
+      - name: Install Lean 4.36.0 from SHA-256-verified official release
+        if: steps.cache-lean4.outputs.cache-hit != 'true'
+        env:
+          LEAN_TARBALL_URL: "https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst"
+          LEAN_TARBALL_SHA256: "2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb"
+          LEAN_DIR: ${{ runner.tool_cache }}/lean-4.36.0
+          TMP_ARCHIVE: ${{ runner.temp }}/lean-4.36.0-linux.tar.zst
         run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          set -euo pipefail
+          [ "$(uname -m)" = "x86_64" ]
+          curl --proto '=https' --tlsv1.2 -fsSL --retry 3 --retry-delay 5 \
+            -o "${TMP_ARCHIVE:?}" "${LEAN_TARBALL_URL:?}"
+          printf '%s  %s\n' "$LEAN_TARBALL_SHA256" "$TMP_ARCHIVE" | sha256sum -c -
+          mkdir -p "${LEAN_DIR:?}"
+          tar --zstd -xf "$TMP_ARCHIVE" --strip-components=1 -C "$LEAN_DIR"
+          rm -f "$TMP_ARCHIVE"
 
-      - name: Build pure-Init Lean library and verify zero axioms
+      - name: Add Lean 4.36.0 to PATH and verify version
+        env:
+          LEAN_DIR: ${{ runner.tool_cache }}/lean-4.36.0
+        run: |
+          set -euo pipefail
+          echo "$LEAN_DIR/bin" >> "$GITHUB_PATH"
+          "$LEAN_DIR/bin/lean" --version | grep -Fq "version 4.36.0"
+
+      - name: Build pure-Init Lean library, run leanchecker --fresh, and verify zero axioms
         working-directory: studies/harmonic-poincare-hopf-lp/lean
+        env:
+          CUDA_VISIBLE_DEVICES: ""
+          PYTHONDONTWRITEBYTECODE: "1"
         run: |
+          set -euo pipefail
           lake build
+          lake env leanchecker --fresh HarmonicPoincareHopf
           python3 -I -B - << 'PY'
-          import pathlib, re, subprocess, sys
+          import pathlib, re, subprocess, sys, tempfile
 
-          lean_files = sorted(pathlib.Path("HarmonicPoincareHopf").glob("*.lean"))
-          decl_re = re.compile(r"^\s*(?:theorem|lemma)\s+([A-Za-z0-9_'.]+)\b", re.MULTILINE)
+          def strip_lean_comments(src: str) -> str:
+              out = []
+              i, n = 0, len(src)
+              block_depth = 0
+              in_str = False
+              while i < n:
+                  ch = src[i]
+                  nxt = src[i + 1] if i + 1 < n else ""
+                  if block_depth > 0:
+                      if ch == "/" and nxt == "-":
+                          block_depth += 1
+                          i += 2
+                      elif ch == "-" and nxt == "/":
+                          block_depth -= 1
+                          i += 2
+                      elif ch == "\n":
+                          out.append("\n")
+                          i += 1
+                      else:
+                          i += 1
+                      continue
+                  if in_str:
+                      out.append(ch)
+                      if ch == "\\" and i + 1 < n:
+                          out.append(nxt)
+                          i += 2
+                          continue
+                      if ch == '"':
+                          in_str = False
+                      i += 1
+                      continue
+                  if ch == '"':
+                      in_str = True
+                      out.append(ch)
+                      i += 1
+                      continue
+                  if ch == "/" and nxt == "-":
+                      block_depth = 1
+                      i += 2
+                      continue
+                  if ch == "-" and nxt == "-":
+                      while i < n and src[i] != "\n":
+                          i += 1
+                      continue
+                  out.append(ch)
+                  i += 1
+              if block_depth != 0:
+                  raise SystemExit(f"Unclosed Lean block comment (depth={block_depth})")
+              return "".join(out)
+
+          lean_files = sorted(
+              list(pathlib.Path(".").glob("*.lean"))
+              + list(pathlib.Path("HarmonicPoincareHopf").glob("*.lean"))
+          )
+          banned_tokens = (
+              "sorry",
+              "admit",
+              "axiom",
+              "native_decide",
+              "unsafe",
+              "partial",
+              "extern",
+              "implemented_by",
+              "csimp",
+              "Mathlib",
+          )
+          decl_re = re.compile(r"^\s*(?:theorem|lemma)\s+([A-Za-z0-9_'.]+)\b")
+          priv_re = re.compile(r"^\s*private\s+(?:theorem|lemma)\s+([A-Za-z0-9_'.]+)\b")
           ns_re = re.compile(r"^\s*namespace\s+([A-Za-z0-9_'.]+)\b")
           end_re = re.compile(r"^\s*end\s+([A-Za-z0-9_'.]+)\b")
 
           theorems = []
           for p in lean_files:
-              text = p.read_text(encoding="utf-8")
-              for banned in ("sorry", "axiom ", "native_decide"):
-                  if re.search(rf"\b{re.escape(banned.strip())}\b", text):
-                      raise SystemExit(f"Forbidden token {banned!r} found in {p}")
+              code = strip_lean_comments(p.read_text(encoding="utf-8"))
+              for banned in banned_tokens:
+                  if re.search(rf"\b{re.escape(banned)}\b", code):
+                      raise SystemExit(f"Forbidden token {banned!r} found outside comments in {p}")
               ns_stack = []
-              for line in text.splitlines():
+              for line in code.splitlines():
                   m_ns = ns_re.match(line)
                   if m_ns:
                       ns_stack.append(m_ns.group(1))
@@ -80,23 +206,31 @@ jobs:
                   if m_end and ns_stack and ns_stack[-1] == m_end.group(1):
                       ns_stack.pop()
                       continue
+                  if priv_re.match(line):
+                      continue
                   m_decl = decl_re.match(line)
                   if m_decl:
                       name = m_decl.group(1)
-                      if not line.lstrip().startswith("private "):
-                          fq = ".".join(ns_stack + [name]) if ns_stack else name
-                          theorems.append(fq)
+                      fq = ".".join(ns_stack + [name]) if ns_stack else name
+                      theorems.append(fq)
+
+          if len(theorems) != 288:
+              raise SystemExit(f"Expected 288 public theorems, found {len(theorems)}")
 
           check_lines = ["import HarmonicPoincareHopf"] + [f"#print axioms {t}" for t in theorems]
-          check_file = pathlib.Path("/tmp/ci_check_axioms.lean")
-          check_file.write_text("\n".join(check_lines) + "\n", encoding="utf-8")
-          proc = subprocess.run(["lake", "env", "lean", str(check_file)], capture_output=True, text=True)
+          with tempfile.TemporaryDirectory() as td:
+              check_file = pathlib.Path(td) / "ci_check_axioms.lean"
+              check_file.write_text("\n".join(check_lines) + "\n", encoding="utf-8")
+              proc = subprocess.run(["lake", "env", "lean", str(check_file)], capture_output=True, text=True)
           if proc.returncode != 0:
               sys.stderr.write(proc.stdout + proc.stderr)
               raise SystemExit(proc.returncode)
-          non_empty = [ln for ln in proc.stdout.splitlines() if "does not depend on any axioms" not in ln and ln.strip()]
+          out_lines = [ln for ln in proc.stdout.splitlines() if ln.strip()]
+          if len(out_lines) != len(theorems):
+              raise SystemExit(f"Expected {len(theorems)} axiom output lines, got {len(out_lines)}")
+          non_empty = [ln for ln in out_lines if not ln.endswith(" does not depend on any axioms")]
           if non_empty:
               sys.stderr.write("Unexpected axiom output:\n" + "\n".join(non_empty) + "\n")
               raise SystemExit(1)
-          print(f"LEAN_AXIOM_AUDIT_PASS theorems={len(theorems)} non_empty_axioms=0")
+          print(f"LEAN_AXIOM_AUDIT_PASS theorems={len(theorems)} non_empty_axioms=0 LEANCHECKER_FRESH_RC=0")
           PY

@@ -1,6 +1,6 @@
 # Harmonic Poincare-Hopf Index-Lock and C1 Sensitivity-LP for 3D Gradient Equilibria
 
-Hunting for 3D degree-$6$ harmonic polynomials $h$ whose gradient equilibria $\nabla h = 0$ yield many index-$1$ saddles ($m_1 \ge 49$ for Maxwell's $n = 11$ positive-charge record, $m_1 \ge 56$ for $n = 12$) runs straight into a topological budget constraint before any optimisation starts. Because $\Delta h = 0$ forces $\operatorname{tr}(\nabla^2 h) = 0$, a non-degenerate critical point in $\mathbb{R}^3$ cannot be a local minimum or maximum; every real equilibrium is either an index-$1$ saddle ($\det \nabla^2 h < 0$) or an index-$2$ saddle ($\det \nabla^2 h > 0$). Summing local Poincaré–Hopf indices on a large sphere locks the two counts to the topological degree $d_{\mathrm{top}} = \deg(\nabla h_d / \|\nabla h_d\|)$ of the leading homogeneous harmonic $h_d$:
+Hunting for 3D degree-$6$ harmonic polynomials $h$ whose gradient equilibria $\nabla h = 0$ yield many index-$1$ saddles ($m_1 \ge 46$ for Maxwell's $n = 11$ positive-charge record, $m_1 \ge 56$ for $n = 12$) runs straight into a topological budget constraint before any optimisation starts. Because $\Delta h = 0$ forces $\operatorname{tr}(\nabla^2 h) = 0$, a non-degenerate critical point in $\mathbb{R}^3$ cannot be a local minimum or maximum; every real equilibrium is either an index-$1$ saddle ($\det \nabla^2 h < 0$) or an index-$2$ saddle ($\det \nabla^2 h > 0$). Summing local Poincaré–Hopf indices on a large sphere locks the two counts to the topological degree $d_{\mathrm{top}} = \deg(\nabla h_d / \|\nabla h_d\|)$ of the leading homogeneous harmonic $h_d$:
 
 $$m_2 - m_1 = d_{\mathrm{top}}, \qquad m_1 + m_2 = N_{\mathrm{real}} \le (d - 1)^3.$$
 
@@ -39,7 +39,7 @@ All four runs below were executed on CPU in `157.48 s` total (`harmonic_lp_solve
 ### Reading the numbers honestly
 
 - **Direct empirical confirmation of the index-lock trade-off:** `d6_ico_plus11_c1` reached a higher total real root count (`37/125`, improving on the `33/125` icosahedral baseline) than `d6_deg_minus1_c1` (`35/125`), yet `d6_deg_minus1_c1` produced **5 more index-$1$ saddles** (`m_1 = 18` vs `13`, a `+38.5%` gain despite two fewer real roots), and `d6_deg_plus1_c1` produced **4 more** (`m_1 = 17` vs `13`).
-- **Remaining gap to literature records:** within a `< 3` minute single-CPU budget starting from generic/Cauchy–Kowalewski initialisers, the $C_1$ sensitivity-LP climbs rapidly from `13–17` to `35–37/125` (and `8` to `34/64` at $d=5$), then plateaus well short of Kintali's `83/125` (`m_1 = 41`), $n = 11$ (`m_1 = 49`, requiring $N_{\mathrm{real}} \ge 91$ at $d_{\mathrm{top}} = -1$), and $n = 12$ (`m_1 = 56`, requiring $N_{\mathrm{real}} \ge 111$ at $d_{\mathrm{top}} = -1$). Issue `#26` therefore remains open; the next natural step is seeding the same `35`-dimensional $C_1$ solver from a high-$N_{\mathrm{real}}$ warm start (such as Kintali's `83/125` polynomial or a structured multi-shell harmonic lift) rather than cold random starts.
+- **Remaining gap to literature records:** within a `< 3` minute single-CPU budget starting from generic/Cauchy–Kowalewski initialisers, the $C_1$ sensitivity-LP climbs rapidly from `13–17` to `35–37/125` (and `8` to `34/64` at $d=5$), then plateaus well short of Kintali's `83/125` (`m_1 = 41`), $n = 11$ (`m_1 = 46`, requiring $N_{\mathrm{real}} \ge 91$ at $d_{\mathrm{top}} = -1$), and $n = 12$ (`m_1 = 56`, requiring $N_{\mathrm{real}} \ge 111$ at $d_{\mathrm{top}} = -1$). Issue `#26` therefore remains open; the next natural step is seeding the same `35`-dimensional $C_1$ solver from a high-$N_{\mathrm{real}}$ warm start (such as Kintali's `83/125` polynomial or a structured multi-shell harmonic lift) rather than cold random starts.
 
 ## Dual Independent Certifiers and Mutation Suite
 
@@ -56,7 +56,7 @@ Both `python/verify_harmonic_krawczyk.py` and `c/harmonic_cert.c` check all ten 
 9. Exact interval determinant sign enclosure ($\det \nabla^2 h(B) < 0$ for index $1$, $\det \nabla^2 h(B) > 0$ for index $2$).
 10. Pairwise strict box disjointness $\|x_{0,i} - x_{0,j}\|_\infty > r_i + r_j$ and exact Poincaré–Hopf ledger $m_2 - m_1 = d_{\mathrm{top}}$.
 
-Across all four certificates (`141` certified harmonic saddle boxes), the C11 certifier completes a full verification pass in `22.1 ms` (`~37x` faster than Python `Fraction` at `0.82 s`) with zero warnings under `-std=c11 -Wall -Wextra -Werror` and zero memory or undefined-behaviour findings under `-fsanitize=address,undefined`.
+Across all four certificates (`141` certified harmonic saddle boxes), the C11 certifier completes a full verification pass in `22.1 ms` (`~37x` faster than Python `Fraction` at `0.82 s`) with zero warnings under `-std=c11 -Wall -Wextra -Werror -Wpedantic` and zero memory or undefined-behaviour findings under `-fsanitize=address,undefined`.
 
 `tests/test_mutations.py` exercises `47` single-site mutants across three layers (`20` surgical certificate tampering cases checked for 100% agreement between Python and C11, `15` single-line code mutations of `verify_harmonic_krawczyk.py`, and `12` single-line code mutations of `c/harmonic_cert.c`), killing `47/47` under `-I -B`, `-I -O -B`, and `-I -B -W error`.
 
@@ -74,9 +74,9 @@ python3 -I -O -B python/verify_harmonic_krawczyk.py certificates/d*.json
 python3 -I -B -W error python/verify_harmonic_krawczyk.py certificates/d*.json
 
 # 3. Independent ISO C11 exact certifier (-O3 benchmark and ASan/UBSan)
-cc -std=c11 -Wall -Wextra -Werror -O3 c/harmonic_cert.c -o /tmp/harmonic_cert_o3
+cc -std=c11 -Wall -Wextra -Werror -Wpedantic -O3 c/harmonic_cert.c -o /tmp/harmonic_cert_o3
 /tmp/harmonic_cert_o3 --bench 5 certificates/d*.json
-cc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer c/harmonic_cert.c -o /tmp/harmonic_cert_asan
+cc -std=c11 -Wall -Wextra -Werror -Wpedantic -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer c/harmonic_cert.c -o /tmp/harmonic_cert_asan
 /tmp/harmonic_cert_asan certificates/d*.json
 
 # 4. Strict mutation suite (47 single-site mutants, 3x -I parity)

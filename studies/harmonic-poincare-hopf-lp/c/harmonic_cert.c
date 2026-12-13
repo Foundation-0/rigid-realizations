@@ -1291,7 +1291,7 @@ static bool parse_cert_json(const char *buf, size_t len, CertData *c, char *err_
  * 5. Exact harmonic, Krawczyk, Hessian-inertia & Poincare-Hopf verifier
  * ============================================================================ */
 
-static void det3_bigint(BigInt *out, const BigInt M[3][3]) {
+static void det3_bigint(BigInt *out, const BigInt *const M[3]) {
     BigInt t1, t2, sub, term, acc;
     bi_init(&t1);
     bi_init(&t2);
@@ -1516,7 +1516,8 @@ static bool verify_cert_exact(const CertData *cert, char *err, size_t err_sz) {
             }
         }
         bi_init(&detY);
-        det3_bigint(&detY, Y_int);
+        const BigInt *const Y_rows[3] = { Y_int[0], Y_int[1], Y_int[2] };
+        det3_bigint(&detY, Y_rows);
         bool y_singular = bi_is_zero(&detY);
         bi_free(&detY);
         if (y_singular) {
