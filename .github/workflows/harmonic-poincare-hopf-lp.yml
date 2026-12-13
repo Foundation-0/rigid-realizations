@@ -1,0 +1,102 @@
+name: Harmonic Poincare-Hopf LP Study
+
+on:
+  push:
+    paths:
+      - "studies/harmonic-poincare-hopf-lp/**"
+      - ".github/workflows/harmonic-poincare-hopf-lp.yml"
+  pull_request:
+    paths:
+      - "studies/harmonic-poincare-hopf-lp/**"
+      - ".github/workflows/harmonic-poincare-hopf-lp.yml"
+
+jobs:
+  python-and-c11-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Exact Python Krawczyk verification (3x -I parity)
+        working-directory: studies/harmonic-poincare-hopf-lp
+        run: |
+          python3 -I -B python/verify_harmonic_krawczyk.py certificates/d*.json
+          python3 -I -O -B python/verify_harmonic_krawczyk.py certificates/d*.json
+          python3 -I -B -W error python/verify_harmonic_krawczyk.py certificates/d*.json
+
+      - name: Strict ISO C11 certifier (-O3 + --bench and ASan/UBSan)
+        working-directory: studies/harmonic-poincare-hopf-lp
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -O3 c/harmonic_cert.c -o /tmp/harmonic_cert_o3
+          /tmp/harmonic_cert_o3 --bench 5 certificates/d*.json
+          cc -std=c11 -Wall -Wextra -Werror -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer c/harmonic_cert.c -o /tmp/harmonic_cert_asan
+          /tmp/harmonic_cert_asan certificates/d*.json
+
+      - name: Mutation test suite (47 single-site mutants, 3x -I parity)
+        working-directory: studies/harmonic-poincare-hopf-lp
+        run: |
+          python3 -I -B tests/test_mutations.py
+          python3 -I -O -B tests/test_mutations.py
+          python3 -I -B -W error tests/test_mutations.py
+
+  lean-pure-init-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Build pure-Init Lean library and verify zero axioms
+        working-directory: studies/harmonic-poincare-hopf-lp/lean
+        run: |
+          lake build
+          python3 -I -B - << 'PY'
+          import pathlib, re, subprocess, sys
+
+          lean_files = sorted(pathlib.Path("HarmonicPoincareHopf").glob("*.lean"))
+          decl_re = re.compile(r"^\s*(?:theorem|lemma)\s+([A-Za-z0-9_'.]+)\b", re.MULTILINE)
+          ns_re = re.compile(r"^\s*namespace\s+([A-Za-z0-9_'.]+)\b")
+          end_re = re.compile(r"^\s*end\s+([A-Za-z0-9_'.]+)\b")
+
+          theorems = []
+          for p in lean_files:
+              text = p.read_text(encoding="utf-8")
+              for banned in ("sorry", "axiom ", "native_decide"):
+                  if re.search(rf"\b{re.escape(banned.strip())}\b", text):
+                      raise SystemExit(f"Forbidden token {banned!r} found in {p}")
+              ns_stack = []
+              for line in text.splitlines():
+                  m_ns = ns_re.match(line)
+                  if m_ns:
+                      ns_stack.append(m_ns.group(1))
+                      continue
+                  m_end = end_re.match(line)
+                  if m_end and ns_stack and ns_stack[-1] == m_end.group(1):
+                      ns_stack.pop()
+                      continue
+                  m_decl = decl_re.match(line)
+                  if m_decl:
+                      name = m_decl.group(1)
+                      if not line.lstrip().startswith("private "):
+                          fq = ".".join(ns_stack + [name]) if ns_stack else name
+                          theorems.append(fq)
+
+          check_lines = ["import HarmonicPoincareHopf"] + [f"#print axioms {t}" for t in theorems]
+          check_file = pathlib.Path("/tmp/ci_check_axioms.lean")
+          check_file.write_text("\n".join(check_lines) + "\n", encoding="utf-8")
+          proc = subprocess.run(["lake", "env", "lean", str(check_file)], capture_output=True, text=True)
+          if proc.returncode != 0:
+              sys.stderr.write(proc.stdout + proc.stderr)
+              raise SystemExit(proc.returncode)
+          non_empty = [ln for ln in proc.stdout.splitlines() if "does not depend on any axioms" not in ln and ln.strip()]
+          if non_empty:
+              sys.stderr.write("Unexpected axiom output:\n" + "\n".join(non_empty) + "\n")
+              raise SystemExit(1)
+          print(f"LEAN_AXIOM_AUDIT_PASS theorems={len(theorems)} non_empty_axioms=0")
+          PY
