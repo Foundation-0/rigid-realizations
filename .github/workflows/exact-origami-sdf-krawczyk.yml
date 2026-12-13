@@ -1,0 +1,17 @@
+name: Exact origami and contact certificates
+on:
+  pull_request:
+    paths:
+      - 'studies/exact-origami-sdf-krawczyk/**'
+      - '.github/workflows/exact-origami-sdf-krawczyk.yml'
+permissions:
+  contents: read
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: sh studies/exact-origami-sdf-krawczyk/check.sh
