@@ -1,0 +1,122 @@
+name: Verify Wilkinson-Tube Rigidity & Stress-Matrix Guard
+
+on:
+  push:
+    paths:
+      - 'studies/wilkinson_tube_rigidity_guard/**'
+      - '.github/workflows/verify-wilkinson-tube-rigidity-guard.yml'
+  pull_request:
+    paths:
+      - 'studies/wilkinson_tube_rigidity_guard/**'
+      - '.github/workflows/verify-wilkinson-tube-rigidity-guard.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python-c11-parity-and-mutations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Verify SHA256SUMS manifest
+        run: |
+          cd studies/wilkinson_tube_rigidity_guard
+          sha256sum -c SHA256SUMS
+
+      - name: Verify zero-float and zero-heap standalone C11 exact oracle
+        run: |
+          TMP_OBJ="${RUNNER_TEMP}/exact_rigidity_oracle.o"
+          gcc -std=c11 -O2 -Wall -Wextra -Werror -c \
+            studies/wilkinson_tube_rigidity_guard/c/exact_rigidity_oracle.c -o "$TMP_OBJ"
+          nm -u "$TMP_OBJ"
+          if nm -u "$TMP_OBJ" | grep -E "fabs|sqrt|pow|sin|cos|exp|log|ceil|floor|round|fma|ldexp|frexp|malloc|calloc|realloc|free"; then
+            echo "FAIL: forbidden float or heap symbol found in exact_rigidity_oracle.o"
+            exit 1
+          fi
+
+      - name: Verify zero bare asserts across Python suite
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 -I -B - << 'PY'
+          import ast, pathlib, sys
+          root = pathlib.Path("studies/wilkinson_tube_rigidity_guard/python")
+          bad = []
+          for p in sorted(root.glob("*.py")):
+              tree = ast.parse(p.read_text(encoding="utf-8"), filename=str(p))
+              for node in ast.walk(tree):
+                  if isinstance(node, ast.Assert):
+                      bad.append(f"{p.name}:{node.lineno}")
+          if bad:
+              print("FAIL bare asserts:", bad)
+              sys.exit(1)
+          print("ZERO_BARE_ASSERTS=PASS")
+          PY
+
+      - name: Run 5-way Python + C11 parity (N=4,000) and 100,000 throughput benchmark
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          RIGID_WILKINSON_TMPDIR: ${{ runner.temp }}
+        run: |
+          python3 -I -B studies/wilkinson_tube_rigidity_guard/python/generate_and_verify.py --skip-throughput > "${RUNNER_TEMP}/out_IB.txt"
+          python3 -I -O -B studies/wilkinson_tube_rigidity_guard/python/generate_and_verify.py --skip-throughput > "${RUNNER_TEMP}/out_IOB.txt"
+          python3 -I -B -W error studies/wilkinson_tube_rigidity_guard/python/generate_and_verify.py --skip-throughput > "${RUNNER_TEMP}/out_IBW.txt"
+          diff -u "${RUNNER_TEMP}/out_IB.txt" "${RUNNER_TEMP}/out_IOB.txt"
+          diff -u "${RUNNER_TEMP}/out_IB.txt" "${RUNNER_TEMP}/out_IBW.txt"
+          cat "${RUNNER_TEMP}/out_IB.txt"
+          python3 -I -B studies/wilkinson_tube_rigidity_guard/python/generate_and_verify.py --write-summary "${RUNNER_TEMP}/ci_summary.json"
+          python3 -I -B - << 'PY'
+          import json, os, pathlib, sys
+          d = json.loads(pathlib.Path(os.environ["RUNNER_TEMP"], "ci_summary.json").read_text(encoding="utf-8"))
+          if d["parity_verified"]["guard_errors_all_modes"] != 0:
+              sys.exit(1)
+          if d["throughput_benchmark"]["escalations"]["total"] != 0:
+              sys.exit(1)
+          if d["throughput_benchmark"]["total_frameworks"] != 100000:
+              sys.exit(1)
+          print("CI_PARITY_AND_THROUGHPUT_VERIFIED=PASS")
+          PY
+
+      - name: Run 22 strict mutation tests across 3 Python modes
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          RIGID_WILKINSON_TMPDIR: ${{ runner.temp }}
+        run: |
+          python3 -I -B studies/wilkinson_tube_rigidity_guard/python/test_mutations.py
+          python3 -I -O -B studies/wilkinson_tube_rigidity_guard/python/test_mutations.py
+          python3 -I -B -W error studies/wilkinson_tube_rigidity_guard/python/test_mutations.py
+
+  lean-pure-init-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: Install pinned Lean 4.36.0 toolchain with SHA-256 verification
+        env:
+          LEAN_TARBALL_URL: "https://github.com/leanprover/lean4/releases/download/v4.36.0/lean-4.36.0-linux.tar.zst"
+          LEAN_TARBALL_SHA256: "2b7ab1ed8b92d2e6abfaf41344823b510064dbc9c0260cac73eb496ab2dea6eb"
+          LEAN_DIR: ${{ runner.tool_cache }}/lean-4.36.0
+          TMP_ARCHIVE: ${{ runner.temp }}/lean-4.36.0-linux.tar.zst
+        run: |
+          mkdir -p "$LEAN_DIR"
+          curl -fsSL "$LEAN_TARBALL_URL" -o "$TMP_ARCHIVE"
+          printf '%s  %s\n' "$LEAN_TARBALL_SHA256" "$TMP_ARCHIVE" | sha256sum -c -
+          tar --zstd -xf "$TMP_ARCHIVE" --strip-components=1 -C "$LEAN_DIR"
+          rm -f "$TMP_ARCHIVE"
+          echo "$LEAN_DIR/bin" >> "$GITHUB_PATH"
+
+      - name: Build Pure-Init Lean 4.36.0 library, run leanchecker --fresh, and audit all axioms
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          RIGID_WILKINSON_TMPDIR: ${{ runner.temp }}
+        run: |
+          cd studies/wilkinson_tube_rigidity_guard/lean
+          lake build
+          lake env leanchecker --fresh WilkinsonRigidityGuard
+          python3 -I -B ../python/verify_lean_axioms.py .

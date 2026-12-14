@@ -1,0 +1,6 @@
+name = "wilkinson_rigidity_guard"
+version = "0.1.0"
+defaultTargets = ["WilkinsonRigidityGuard"]
+
+[[lean_lib]]
+name = "WilkinsonRigidityGuard"
