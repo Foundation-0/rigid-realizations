@@ -15,7 +15,7 @@ Verifies:
      exact Bareiss / Sylvester oracle across strict (-ffp-contract=off), FMA
      (-mfma -ffp-contract=fast), and ASan/UBSan builds.
   3. 0/4,000 errors for the Two-Tier Adaptive Wilkinson-Tube Guard, plus exact
-     two-sided McNemar binomial & Fisher Holm-Bonferroni adjusted p-values.
+     two-sided McNemar binomial p-values with Holm-Bonferroni step-down adjustment.
   4. 100,000-framework C11 -O2 throughput and escalation rate benchmark.
 
 Zero external packages, zero bare `assert` statements.
@@ -53,40 +53,6 @@ from exact_oracle import (  # noqa: E402
 )
 
 # ---------------- Exact Statistical Tests (Pure Stdlib) ----------------
-
-
-def exact_two_sided_binomial_p(k: int, n: int) -> float:
-    """Exact two-sided binomial p-value for H0: p = 0.5 (exact McNemar test)."""
-    if n <= 0:
-        return 1.0
-    m = min(k, n - k)
-    if 2 * m == n:
-        return 1.0
-    # Compute exact tail sum in log/integer space cleanly without overflow.
-    tail = sum(math.comb(n, i) for i in range(m + 1))
-    # p = 2 * tail / 2^n = tail / 2^(n-1)
-    log2_p = math.log2(tail) - (n - 1)
-    if log2_p >= 0.0:
-        return 1.0
-    if log2_p < -1070.0:
-        return 0.0
-    return min(1.0, 2.0 ** log2_p)
-
-
-def exact_mcnemar_log10_p(k: int, n: int) -> str:
-    """Exact formatted p-value string (handles tiny p < 1e-300 accurately)."""
-    if n <= 0:
-        return "1.000e+00"
-    m = min(k, n - k)
-    if 2 * m == n:
-        return "1.000e+00"
-    tail = sum(math.comb(n, i) for i in range(m + 1))
-    log10_p = (math.log2(tail) - (n - 1)) * math.log10(2.0)
-    if log10_p >= 0.0:
-        return "1.000e+00"
-    exp = math.floor(log10_p)
-    mant = 10.0 ** (log10_p - exp)
-    return f"{mant:.3f}e{exp:+d}"
 
 
 def holm_adjust_log10(items: list[tuple[str, float]]) -> dict[str, str]:

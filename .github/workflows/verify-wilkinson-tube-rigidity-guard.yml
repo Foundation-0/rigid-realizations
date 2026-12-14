@@ -67,7 +67,7 @@ jobs:
           diff -u "${RUNNER_TEMP}/out_IB.txt" "${RUNNER_TEMP}/out_IOB.txt"
           diff -u "${RUNNER_TEMP}/out_IB.txt" "${RUNNER_TEMP}/out_IBW.txt"
           cat "${RUNNER_TEMP}/out_IB.txt"
-          python3 -I -B studies/wilkinson_tube_rigidity_guard/python/generate_and_verify.py --json-out "${RUNNER_TEMP}/ci_summary.json"
+          python3 -I -B studies/wilkinson_tube_rigidity_guard/python/generate_and_verify.py --write-summary "${RUNNER_TEMP}/ci_summary.json"
           python3 -I -B - << 'PY'
           import json, os, pathlib, sys
           d = json.loads(pathlib.Path(os.environ["RUNNER_TEMP"], "ci_summary.json").read_text(encoding="utf-8"))
