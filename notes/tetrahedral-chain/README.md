@@ -8,6 +8,8 @@ The construction chains tetrahedra using six new attachment bars per step, two o
 
 Here k counts tetrahedra, j optional G160 copies and r optional three-bar vertices. Already j=0 gives an all-real family with exponential base 2√2 ≈ 2.828427. This is the maximum per-vertex multiplier for pinned isostatic additions of at most four vertices. No general sharp upper bound is claimed. In the full-isometry convention halve the whole expression.
 
+**Claim classes.** The finite boxes (744 in the main certificates, 128 uniform limiting boxes) are `exact` per-input certificates replayed by separately written checkers in exact rational arithmetic. The G160 counts of 132 and 144 are `anchor` values tied to published lengths, not new computations. The step from the boxes to every k is a hand proof in [PROOF.md](PROOF.md) §§6–7, not machine-checked. Novelty is `N0` until the priority check named in the PR body is recorded.
+
 ## Reproduce the main result
 
 From the pinned repository root, use Python 3.10 or newer, standard library only. Checked on Python 3.12.14. The following run is offline, CPU only. It regenerates the five main certificate files in a temporary directory, compares every byte and verifies the committed files by separate programs. It checks geometric metadata, orientation bounds, five generated graphs, both early checkpoints and rejection of corrupted inputs.

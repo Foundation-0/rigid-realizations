@@ -20,8 +20,11 @@ The L880 paper in the bundle is reserved on Zenodo at [https://doi.org/10.5281/z
 | L880 | 2D | 10 | 880 | 880 | claimed (pending independent verification) | Computer-assisted certificate in bundle; φ_10 = 1 if verified |
 | L880 (Bartzos) | 2D | 10 | 880 | ≥ 868 | claimed (pending independent verification) | Certified lower bound at unmodified Bartzos et al. lengths |
 | L2288 | 2D | 11 | 2288 | 2288 | claimed (VERIFIED by a separately written checker) | Certificate and proof in `rigid_realizations_l880_pr_bundle/results/l2288-all-2288-real/`; growth bound 1144^(1/8) ≈ 2.4116 by gluing along a triangle |
-| G160 | 3D | 8 | 160 | ≥ 132 | replicated by a separate checker | [Audit of the original Bartzos et al. lengths](notes/tetrahedral-chain/baseline.md) |
-| G160 | 3D | 8 | 160 | ≥ 144 | replicated by a separate checker | [Besevic’s integer lengths](https://hexagonmath.org/2612.00246v2), [local certificate](notes/tetrahedral-chain/certs/g160.json) |
+| G160 (Bartzos published lengths) | 3D | 8 | 160 | ≥ 132 | replicated by a separate checker | [Audit of the original Bartzos et al. lengths](notes/tetrahedral-chain/baseline.md) |
+| G160 (Besevic published lengths) | 3D | 8 | 160 | ≥ 144 | replicated by a separate checker | [Besevic’s integer lengths](https://hexagonmath.org/2612.00246v2), [local certificate](notes/tetrahedral-chain/certs/g160.json) |
+| G160 (new lengths) | 3D | 8 | 160 | 144 | claimed | [144 real and 16 nonreal throughout a neighbourhood](studies/krawczyk_frontier/NONREAL.md), matching [Besevic](https://hexagonmath.org/pdf/2612.00246v2#page=3) at different lengths |
+| G640 | 3D | 9 | 640 | ≥ 312 | claimed | [Spatial study](studies/krawczyk_frontier/), compared with [292 numerical](https://hexagonmath.org/pdf/2612.00246v2#page=8) |
+| G2560 | 3D | 10 | 2560 | ≥ 824 | claimed | [Spatial study](studies/krawczyk_frontier/), compared with [364 numerical](https://hexagonmath.org/pdf/2612.00246v2#page=8) |
 | Tetrahedral chain | 3D | 5 + 4k | 4 · 64^k | 4 · 64^k | claimed, for review | [Proof and scope](notes/tetrahedral-chain/PROOF.md) for this family, counting mirrors separately |
 
 ### Glued Planar Lower Bounds (Claimed)
@@ -50,6 +53,11 @@ python3 rigid_realizations_l880_pr_bundle/scripts/verify_capco_laman.py
 
 # Verify Bartzos baselines (L880 ≥ 868 and G160 ≥ 132 certified lower bounds)
 python3 rigid_realizations_l880_pr_bundle/scripts/verify_bartzos_baselines.py
+
+# Spatial counts, unpinned stiffness gaps and local obstructions (Python 3.10+)
+python3 -IB studies/krawczyk_frontier/audit.py --check-counts
+python3 -IB studies/krawczyk_frontier/nonreal.py
+python3 -IB studies/krawczyk_frontier/folds.py
 
 # For Prism_6, L136, L344: verify each results/{name}_{count}_cert.json when present; exit 1 if any are missing
 python3 scripts/certify_planar_suite.py

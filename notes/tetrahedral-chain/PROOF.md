@@ -122,7 +122,7 @@ These follow by the same row operations as before, using equality of the four mi
 
 ## 7. The uniform certificate
 
-Let F₀ be the 12-row system of §3 at s=0,h=0 with nominal supports, and F the rounded normalized system. The infinity norms here are vector max norms and induced maximum row sums. Squared distances throughout remain Euclidean. When every coordinate of a,b,c,d has magnitude ≤2, |h|∞≤2T and 0<s≤T,
+Let F₀ be the 12-row system of §3 at s=0,h=0 with nominal supports, and F the rounded normalized system. The infinity norms here are vector max norms and induced maximum row sums. Squared distances throughout remain Euclidean. When every coordinate of a,b,c,d has magnitude ≤2, |h|∞≤2T and T^k≤s≤T (the scheduled scales s_i=T^(k+1−i) of §6, for which g/s²≤10^(-42)),
 
     ||F−F₀||∞ ≤ 1000T,           ||DF−DF₀||∞ ≤ 1000T.
 
@@ -132,7 +132,7 @@ Here derivatives keep the preceding block and supports fixed. For example the fi
 
     ||M||∞ [(||F₀(y)||∞ + 1000T)/r₀ + 24r₀ + 1000T] < 1/100.
 
-The script checks coordinate bounds and pairwise disjoint cubes as well. The bracketed terms control the relative center displacement and Lipschitz constant of x ↦ x−M F(x) on the cube. The map takes the closed cube into its interior and is a contraction. The unique fixed point is a real zero and ||I−M DF||∞<1 gives regularity. Since the same constants apply for all allowed s,h, this certifies all k by induction. A rejected excessive scale shows failure of this test, not nonexistence at that scale.
+The script checks coordinate bounds and pairwise disjoint cubes as well. The bracketed terms control the relative center displacement and Lipschitz constant of x ↦ x−M F(x) on the cube. The map takes the closed cube into its interior and is a contraction. The unique fixed point is a real zero and ||I−M DF||∞<1 gives regularity. Since the same constants apply for all s,h with T^k≤s≤T and |h|∞≤2T, this certifies all k by induction. A rejected excessive scale shows failure of this test, not nonexistence at that scale.
 
 The limiting proof alone gives existence, and the exact uniform proof supplies specific rational lengths. No numerical root tracker is needed to verify either. For a separate moderate-scale demonstration, certs/plus.json and certs/minus.json use H=O, s=1/1000 and no rounding, multiplying all coordinates and lengths by 2000. They are checked directly in physical coordinates. They do not assert uniformity at s=1/1000.
 

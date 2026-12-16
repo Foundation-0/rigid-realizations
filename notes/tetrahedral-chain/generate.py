@@ -116,7 +116,8 @@ def limits(p, q):
         else:
             c, d = unit(cross(e, p)), unit(p)
         for i, j in product([-1, 1], repeat=2):
-            # Multiply every position in the proof by two.
+            # Scale every physical position by 2/s = 2000 (s = 1/1000, L = 1000):
+            # 2a, 2b, a+b+2000ic, a+b+2000jd.
             yield [times(2, a), times(2, b), plus(plus(a, b), times(2*L*i, c)),
                    plus(plus(a, b), times(2*L*j, d))]
 
