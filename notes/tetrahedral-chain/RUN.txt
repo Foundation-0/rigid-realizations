@@ -1,0 +1,45 @@
+PASS tournament caps [2, 4, 16, 64]
+PASS orientation caps for K4-free blocks of sizes 1..4 [2, 4, 16, 48]
+PASS pinned half-Jacobian determinant -55440 and 10 rank-four stresses
+PASS 66 strict contractions, 132 pairwise disjoint boxes counting mirrors
+max contraction + relative shift <= 498770 / 10^9
+10 nonedges each separate 66 shapes, squared gap >= 1071943 / 10^12
+70 tetrahedra per shape, min absolute determinant >= 392354182 / 10^12
+PASS expected rejection FAIL overlapping boxes including mirrors
+PASS expected rejection FAIL contraction failed at box 0, row 0
+PASS expected rejection FAIL wrong edge lengths
+PASS expected rejection FAIL pin height misses sqrt
+PASS expected rejection FAIL stress equilibrium failed for (1, 7)
+PASS two offset boxes on a tetrahedron
+PASS rejected altered squared (contraction failed at box 0, row 0)
+PASS rejected altered preconditioners (contraction failed at box 0, row 0)
+PASS rejected altered centers (box 1 touches or overlaps an earlier box)
+PASS rejected altered edges (repeated edge [0, 3])
+PASS rejected altered count (bad centers dimension)
+PASS plus.txt 64 uniform contractions, bound < 1/100, inverse norm < 10000, residual < 1e-17, separation >= 22104164487903377199/10^20
+PASS minus.txt 64 uniform contractions, bound < 1/100, inverse norm < 10000, residual < 1e-17, separation >= 22104164487903377199/10^20
+PASS expected rejection FAIL no uniform contraction for plus.txt box 0
+PASS 64 disjoint simple real pinned roots, max normalized bound 206999207673155569958151826070698258531481978275/766247770432944429179173513575154591809369561091801088 < 1
+Minimum center distance in max norm 4
+PASS 64 disjoint simple real pinned roots, max normalized bound 414220914608549778004357576805629080817585917527/1532495540865888858358347027150309183618739122183602176 < 1
+Minimum center distance in max norm 4
+PASS 144 disjoint simple real pinned roots, max normalized bound 141410934317997970440483572519400871776399117/1532495540865888858358347027150309183618739122183602176 < 1
+Minimum center distance in max norm 67439297729434254398187747/302231454903657293676544
+PASS rational graph k=0 j=0 r=0 n=5 direct >= 4
+PASS rational graph k=1 j=0 r=0 n=9 direct >= 256
+PASS rational graph k=2 j=1 r=0 n=18 direct >= 2359296
+PASS rational graph k=3 j=2 r=1 n=28 direct >= 43486543872
+PASS rational graph k=8 j=3 r=3 n=55 direct >= 26895352859468526256128
+PASS 64 disjoint simple real pinned roots, max normalized bound 290633621059094409523623799040195512576744711129/1532495540865888858358347027150309183618739122183602176 < 1
+Minimum center distance in max norm 4
+PASS 408 disjoint simple real pinned roots, max normalized bound 1266024082711832311087368447958519341978975/374144419156711147060143317175368453031918731001856 < 1
+Minimum center distance in max norm 35609605377611775514631/17592186044416
+PASS byte-identical regeneration of all five main certificate files
+PASS expected rejection FAIL contraction failed at box 0, row 0
+PASS complete dossier
+PASS 396 disjoint simple real pinned roots, max normalized bound 9815792227137097619855779/4951760157141521099596496896 < 1
+Minimum center distance in max norm 49276439229429/17592186044416
+PASS with reflected support, direct lower bound 792
+PASS 390 disjoint simple real pinned roots, max normalized bound 4472329417295688799630881/4951760157141521099596496896 < 1
+Minimum center distance in max norm 662909952190267/140737488355328
+PASS with reflected support, direct lower bound 780
