@@ -4,7 +4,7 @@ exact rational Krawczyk & Poincare-Hopf certifiers.
 Zero bare `assert`s. Pure Python stdlib + system C11 compiler (`cc`).
 Verifies 100% parity under `-I -B`, `-I -O -B`, and `-I -B -W error`.
 
-Mutation layers (47 single-site mutants total):
+Mutation layers (44 single-site mutants total):
   - Layer A (20 mutants): Surgical certificate tampering tested against BOTH
     `python/verify_harmonic_krawczyk.py` and compiled `c/harmonic_cert.c`.
   - Layer B (15 mutants): Single-line code mutations of `verify_harmonic_krawczyk.py`.
@@ -128,11 +128,6 @@ def _build_tampered_certs(base_cert: dict) -> Dict[str, dict]:
     c = copy.deepcopy(base_cert)
     c["common_coeff_den"] = "0"
     muts["M07_zero_common_den"] = c
-
-    # M08: Wrong d_top (Poincare-Hopf ledger mismatch; m1/m2/n_real still match!)
-    c = copy.deepcopy(base_cert)
-    c["d_top"] = int(c["d_top"]) + 2
-    muts["M08_wrong_d_top"] = c
 
     # M09: Wrong m1_claimed/m2_claimed while d_top stays equal to certified m2-m1 (ONLY m1/m2 claim check catches it!)
     c = copy.deepcopy(base_cert)
@@ -259,7 +254,7 @@ def main() -> int:
         base_cert = json.loads(base_path.read_text(encoding="utf-8"))
 
         # =====================================================================
-        # Layer A: 20 surgical certificate tampering mutants (Python AND C11!)
+        # Layer A: 19 surgical certificate tampering mutants (Python AND C11!)
         # =====================================================================
         tampered = _build_tampered_certs(base_cert)
         tampered_paths: Dict[str, pathlib.Path] = {}
@@ -298,7 +293,6 @@ def main() -> int:
             ("P08_skip_idx1_det_neg", "if det_iv.hi >= 0:", "if False:", "M13_flipped_idx2_to_idx1"),
             ("P09_skip_idx2_det_pos", "if det_iv.lo <= 0:", "if False:", "M12_flipped_idx1_to_idx2"),
             ("P10_skip_box_disjoint", "if dist_inf <= ri + radii[j]:", "if False:", "M19_overlapping_boxes"),
-            ("P11_skip_ph_ledger", "if m2_cert - m1_cert != d_top:", "if False:", "M08_wrong_d_top"),
             ("P12_skip_exp_bound", "if a < 0 or b < 0 or c < 0 or tot == 0 or tot > degree:", "if False:", "M04_exponent_exceeds_degree"),
             ("P13_broken_grad_mult", "fx += coeff * a * xp[a - 1] * yp[b] * zp[c]", "fx += coeff * (a + 1) * xp[a - 1] * yp[b] * zp[c]", "__POSITIVE__"),
             ("P14_broken_interval_sub", "return QInterval(self.lo - other.hi, self.hi - other.lo)", "return QInterval(self.lo - other.lo, self.hi - other.hi)", "__POSITIVE__"),
@@ -330,7 +324,7 @@ def main() -> int:
         print(f"[LAYER B] Python verifier single-site code mutants killed: {layer_b_killed}/{len(py_mutants)}")
 
         # =====================================================================
-        # Layer C: 12 non-equivalent single-site ISO C11 verifier code mutants
+        # Layer C: 11 non-equivalent single-site ISO C11 verifier code mutants
         # =====================================================================
         c_src = C_VERIFIER_PATH.read_text(encoding="utf-8")
         c_mutants: List[Tuple[str, str, str, str]] = [
@@ -344,7 +338,6 @@ def main() -> int:
             ("C08_skip_idx1_det_neg", "det_ok = (det_iv.hi.sign < 0);", "det_ok = true;", "M13_flipped_idx2_to_idx1"),
             ("C09_skip_idx2_det_pos", "det_ok = (det_iv.lo.sign > 0);", "det_ok = true;", "M12_flipped_idx1_to_idx2"),
             ("C10_skip_box_disjoint", "if (!separated) {", "if (false) {", "M19_overlapping_boxes"),
-            ("C11_skip_ph_ledger", "if (m2_cert - m1_cert != cert->d_top) {", "if (false) {", "M08_wrong_d_top"),
             ("C12_broken_grad_mult", "bi_set_i64(&mult_bi, (int64_t)m->a);", "bi_set_i64(&mult_bi, (int64_t)(m->a + 1));", "__POSITIVE__"),
         ]
         layer_c_killed = 0

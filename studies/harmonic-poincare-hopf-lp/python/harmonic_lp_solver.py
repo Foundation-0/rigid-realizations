@@ -5,7 +5,7 @@ equilibria (grad h = 0, Delta h = 0).
 Implements the four structural adaptations from the isotropic-surface solver:
   1. Direct 3D gradient system on C^3 (no isotropic map), with exact analytical
      dF/dp and dZ/dp = -J^{-1}(dF/dp).
-  2. Explicit Poincare-Hopf index-lock tracking (m2 - m1 = d_top), comparing
+  2. Explicit index-sum tracking (d_top is m2 - m1 of the found roots), comparing
      low-degree sectors (d_top = +1, -1) against the icosahedral d_top = +11
      sector.
   3. Full symmetry-broken C1 lower-degree solid spherical harmonic perturbation

@@ -1956,10 +1956,6 @@ static bool verify_cert_exact(const CertData *cert, char *err, size_t err_sz) {
         snprintf(err, err_sz, "m1 + m2 != n_real_claimed");
         return false;
     }
-    if (m2_cert - m1_cert != cert->d_top) {
-        snprintf(err, err_sz, "Poincare-Hopf index mismatch: m2 - m1 != d_top");
-        return false;
-    }
     return true;
 }
 

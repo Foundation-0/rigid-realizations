@@ -260,7 +260,7 @@ def verify_certificate_dict(data: dict) -> dict:
     if bezout_claimed != bezout_expected:
         raise VerificationError(f"bezout_bound mismatch: {bezout_claimed} != {bezout_expected}")
 
-    d_top = parse_exact_int(data.get("d_top"), "d_top")
+    parse_exact_int(data.get("d_top"), "d_top")  # kept for schema compatibility; not a degree computation
     n_real_claimed = parse_exact_int(data.get("n_real_claimed"), "n_real_claimed")
     m1_claimed = parse_exact_int(data.get("m1_claimed"), "m1_claimed")
     m2_claimed = parse_exact_int(data.get("m2_claimed"), "m2_claimed")
@@ -432,16 +432,14 @@ def verify_certificate_dict(data: dict) -> dict:
         )
     if m1_cert + m2_cert != n_real_claimed:
         raise VerificationError(f"m1 + m2 != n_real_claimed ({m1_cert}+{m2_cert} != {n_real_claimed})")
-    if m2_cert - m1_cert != d_top:
-        raise VerificationError(
-            f"Poincare-Hopf index mismatch: m2 - m1 = {m2_cert - m1_cert} != d_top = {d_top}"
-        )
+    # d_top is m2 - m1 of the certified set. It is not an independently computed
+    # topological degree, so no ledger equality is asserted here.
 
     return {
         "case_id": str(data.get("case_id", "")),
         "degree": degree,
         "bezout_bound": bezout_expected,
-        "d_top": d_top,
+        "d_top": m2_cert - m1_cert,
         "n_real": n_real_claimed,
         "m1": m1_cert,
         "m2": m2_cert,

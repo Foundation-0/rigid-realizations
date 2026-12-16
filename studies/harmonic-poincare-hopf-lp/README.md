@@ -10,7 +10,7 @@ This study packages three pieces addressing issue `#26`:
 
 1. A pure-`Init` Lean `4.36.0` formalisation (`lean/`) proving the exact algebraic, topological-ledger, spherical-harmonic dimension, and rational Krawczyk certification theorems with zero Mathlib and zero axioms (`288` theorems, `AXIOMS=[]`, `leanchecker --fresh` exit `0`).
 2. A 4-adaptation symmetry-broken $C_1$ sensitivity-LP solver (`python/harmonic_lp_solver.py`) operating directly in $\mathbb{C}^3$ over the full $(d^2 - 1)$-dimensional lower-degree solid spherical harmonic space (`24`-dim for $d=5$, `35`-dim for $d=6$), exporting exact integer-harmonic-basis rational polynomials and Krawczyk certificates (`certificates/`).
-3. Two independent zero-floating-point exact rational Krawczyk certifiers — pure-stdlib Python (`python/verify_harmonic_krawczyk.py`) and strict ISO C11 with arbitrary-precision dynamic `BigInt`/interval arithmetic (`c/harmonic_cert.c`) — validated by a `47`-mutant single-site mutation test suite (`tests/test_mutations.py`).
+3. Two independent zero-floating-point exact rational Krawczyk certifiers — pure-stdlib Python (`python/verify_harmonic_krawczyk.py`) and strict ISO C11 with arbitrary-precision dynamic `BigInt`/interval arithmetic (`c/harmonic_cert.c`) — validated by a `44`-mutant single-site mutation test suite (`tests/test_mutations.py`).
 
 ## Formal Verification Scope (`lean/`)
 
@@ -20,25 +20,27 @@ All `288` theorems under `lean/HarmonicPoincareHopf/` compile in pure `Init` Lea
 |---|---:|---|
 | `ExactArith.lean` | 204 | Constructive Grothendieck integer `Z` and rational `Q` arithmetic without `propext`/`Classical.choice`/`Quot.sound` |
 | `PoincareHopf.lean` | 27 | Exact saddle index-lock identities ($N = 2m_1 + d_{\mathrm{top}}$, $2m_2 = N + d_{\mathrm{top}}$), sign-flip duality, monotone equivalence at fixed $d_{\mathrm{top}}$, exact $d = 6$ thresholds for $n \in \{10, 11, 12\}$ across $d_{\mathrm{top}} \in \{+11, +1, -1\}$, margin parity $125 - N \in \{0, 2\}$ for icosahedral $n = 12$ |
-| `SphericalHarmonics.lean` | 21 | Exact solid spherical harmonic dimension $\dim \mathcal{H}_k(\mathbb{R}^3) = 2k + 1$, cumulative $C_1$ perturbation count $\sum_{k=1}^{d-1}(2k+1) = d^2 - 1$ (`24` at $d=5$, `35` at $d=6$, `48` at $d=7$), traceless symmetric $3\times 3$ depressed cubic ($c_1 \le 0$), ordered-ring eigenvalue/Morse-index bridge from $\det H < 0$ (index $1$) and $\det H > 0$ (index $2$), and interval sign preservation |
+| `SphericalHarmonics.lean` | 21 | Cumulative $C_1$ perturbation count $\sum_{k=1}^{d-1}(2k+1) = d^2 - 1$ (`24` at $d=5$, `35` at $d=6$, `48` at $d=7$), traceless symmetric $3\times 3$ depressed cubic ($c_1 \le 0$), ordered-ring eigenvalue/Morse-index bridge from $\det H < 0$ (index $1$) and $\det H > 0$ (index $2$), and interval sign preservation |
 | `Krawczyk.lean` | 36 | Exact rational `Vec3`/`Mat3` $\ell_\infty$ norm bounds, constructive $3\times 3$ adjugate identity $\operatorname{adj}(Y)(Yv) = \det(Y) v$ proving injectivity when $\det Y \ne 0$, Krawczyk fixed-point equivalence, contraction, box self-map, explicit geometric Cauchy decay $\le q^n r$, uniqueness, pairwise disjointness implying distinct roots, and combined Morse-index certification |
 
-**External modelling hypotheses (not proved inside pure-`Init` Lean):** the Lean development takes as inputs the classical theorems that harmonicity rules out Morse indices $0$ and $3$ for non-degenerate critical points, that $\sum \operatorname{ind}_x(\nabla h) = d_{\mathrm{top}}$ on a large sphere (Poincaré–Hopf), that isolated critical points satisfy $N_{\mathrm{real}} \le (d-1)^3$ (Bézout), that real symmetric $3\times 3$ matrices split over $\mathbb{R}$ (spectral theorem), and that contractive self-maps on closed boxes in $\mathbb{R}^3$ admit a limit point (Banach completeness). Equally important: certifying $m_1$ index-$1$ saddles of a degree-$d$ harmonic polynomial establishes a local gradient-equilibrium configuration, not yet a global positive-charge Coulomb realisation.
+**External modelling hypotheses (not proved inside pure-`Init` Lean):** the Lean development takes as inputs the classical theorems that harmonicity rules out Morse indices $0$ and $3$ for non-degenerate critical points, that $\sum \operatorname{ind}_x(\nabla h) = d_{\mathrm{top}}$ on a large sphere (Poincaré–Hopf), that isolated critical points satisfy $N_{\mathrm{real}} \le (d-1)^3$ (Bézout), that real symmetric $3\times 3$ matrices split over $\mathbb{R}$ (spectral theorem), and that contractive self-maps on closed boxes in $\mathbb{R}^3$ admit a limit point (Banach completeness). It also treats $\dim \mathcal{H}_k(\mathbb{R}^3) = 2k + 1$ as a definition of the harmonic space (`harmonicDim`, `SphericalHarmonics.lean:35`), not a proved theorem about the kernel of the Laplacian. The Krawczyk results are stated over rational points, and reach the real roots only through the listed completeness hypothesis. Equally important: certifying $m_1$ index-$1$ saddles of a degree-$d$ harmonic polynomial establishes a local gradient-equilibrium configuration, not yet a global positive-charge Coulomb realisation.
 
 ## Empirical Results (`certificates/`)
 
 All four runs below were executed on CPU in `157.48 s` total (`harmonic_lp_solver.py --budget-d5 16 --budget-d6 44`, fixed seeds) and exported into exact rational polynomials in the integer solid spherical harmonic basis (guaranteeing $\Delta h \equiv 0$ identically over $\mathbb{Q}$). Every single real root in every certificate was independently verified by both the Python `Fraction` certifier (`3x -I` parity) and the ISO C11 dynamic `BigInt` certifier (`-O3` and ASan/UBSan).
 
-| Case (`certificates/*.json`) | Degree $d$ | Bézout $N$ | $d_{\mathrm{top}}$ | Certified $N_{\mathrm{real}}$ | Certified $m_1$ | Certified $m_2$ | Python `max_q` | C11 `-O3` (`ms/pass`) |
+Only real roots are certified, so each count is a lower bound and the non-real roots are not excluded.
+
+| Case (`certificates/*.json`) | Degree $d$ | Bézout $N$ | Index sum $m_2-m_1$ | Certified $N_{\mathrm{real}}$ (lower bound) | Certified $m_1$ | Certified $m_2$ | Python `max_q` | C11 `-O3` (`ms/pass`) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `d5_deg0_c1.json` | 5 | 64 | $0$ | **34 / 64** | **17** | 17 | `4.27e-3` | `3.48` |
-| `d6_deg_plus1_c1.json` | 6 | 125 | $+1$ | **35 / 125** | **17** | 18 | `2.29e-3` | `6.75` |
-| `d6_deg_minus1_c1.json` | 6 | 125 | $-1$ | **35 / 125** | **18** | 17 | `1.07e-1` | `6.25` |
-| `d6_ico_plus11_c1.json` | 6 | 125 | $+11$ | **37 / 125** | **13** | 24 | `3.02e-3` | `5.62` |
+| `d5_deg0_c1.json` | 5 | 64 | $0$ | **≥ 34 / 64** | **17** | 17 | `4.27e-3` | `3.48` |
+| `d6_deg_plus1_c1.json` | 6 | 125 | $+1$ | **≥ 35 / 125** | **17** | 18 | `2.29e-3` | `6.75` |
+| `d6_deg_minus1_c1.json` | 6 | 125 | $-1$ | **≥ 35 / 125** | **18** | 17 | `1.07e-1` | `6.25` |
+| `d6_ico_plus11_c1.json` | 6 | 125 | $+11$ | **≥ 37 / 125** | **13** | 24 | `3.02e-3` | `5.62` |
 
 ### Reading the numbers honestly
 
-- **Direct empirical confirmation of the index-lock trade-off:** `d6_ico_plus11_c1` reached a higher total real root count (`37/125`, improving on the `33/125` icosahedral baseline) than `d6_deg_minus1_c1` (`35/125`), yet `d6_deg_minus1_c1` produced **5 more index-$1$ saddles** (`m_1 = 18` vs `13`, a `+38.5%` gain despite two fewer real roots), and `d6_deg_plus1_c1` produced **4 more** (`m_1 = 17` vs `13`).
+- **Index-lock trade-off observed in the certified sets (descriptive):** `d6_ico_plus11_c1` reached a higher total real root count (`37/125`, improving on the `33/125` icosahedral baseline) than `d6_deg_minus1_c1` (`35/125`), yet `d6_deg_minus1_c1` produced **5 more index-$1$ saddles** (`m_1 = 18` vs `13`, a `+38.5%` gain despite two fewer real roots), and `d6_deg_plus1_c1` produced **4 more** (`m_1 = 17` vs `13`). The index sum shown is $m_2-m_1$ of each certified set, not an independently computed topological degree, so this compares runs rather than confirming the index lock.
 - **Remaining gap to literature records:** within a `< 3` minute single-CPU budget starting from generic/Cauchy–Kowalewski initialisers, the $C_1$ sensitivity-LP climbs rapidly from `13–17` to `35–37/125` (and `8` to `34/64` at $d=5$), then plateaus well short of Kintali's `83/125` (`m_1 = 41`), $n = 11$ (`m_1 = 46`, requiring $N_{\mathrm{real}} \ge 91$ at $d_{\mathrm{top}} = -1$), and $n = 12$ (`m_1 = 56`, requiring $N_{\mathrm{real}} \ge 111$ at $d_{\mathrm{top}} = -1$). Issue `#26` therefore remains open; the next natural step is seeding the same `35`-dimensional $C_1$ solver from a high-$N_{\mathrm{real}}$ warm start (such as Kintali's `83/125` polynomial or a structured multi-shell harmonic lift) rather than cold random starts.
 
 ## Dual Independent Certifiers and Mutation Suite
@@ -58,7 +60,7 @@ Both `python/verify_harmonic_krawczyk.py` and `c/harmonic_cert.c` check all ten 
 
 Across all four certificates (`141` certified harmonic saddle boxes), the C11 certifier completes a full verification pass in `22.1 ms` (`~37x` faster than Python `Fraction` at `0.82 s`) with zero warnings under `-std=c11 -Wall -Wextra -Werror -Wpedantic` and zero memory or undefined-behaviour findings under `-fsanitize=address,undefined`.
 
-`tests/test_mutations.py` exercises `47` single-site mutants across three layers (`20` surgical certificate tampering cases checked for 100% agreement between Python and C11, `15` single-line code mutations of `verify_harmonic_krawczyk.py`, and `12` single-line code mutations of `c/harmonic_cert.c`), killing `47/47` under `-I -B`, `-I -O -B`, and `-I -B -W error`.
+`tests/test_mutations.py` exercises `44` single-site mutants across three layers (`19` surgical certificate tampering cases checked for 100% agreement between Python and C11, `14` single-line code mutations of `verify_harmonic_krawczyk.py`, and `11` single-line code mutations of `c/harmonic_cert.c`), killing `44/44` under `-I -B`, `-I -O -B`, and `-I -B -W error`.
 
 ## Reproduction
 
@@ -79,7 +81,7 @@ cc -std=c11 -Wall -Wextra -Werror -Wpedantic -O3 c/harmonic_cert.c -o /tmp/harmo
 cc -std=c11 -Wall -Wextra -Werror -Wpedantic -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer c/harmonic_cert.c -o /tmp/harmonic_cert_asan
 /tmp/harmonic_cert_asan certificates/d*.json
 
-# 4. Strict mutation suite (47 single-site mutants, 3x -I parity)
+# 4. Strict mutation suite (44 single-site mutants, 3x -I parity)
 python3 -I -B tests/test_mutations.py
 python3 -I -O -B tests/test_mutations.py
 python3 -I -B -W error tests/test_mutations.py
