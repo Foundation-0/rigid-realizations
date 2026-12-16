@@ -1,0 +1,54 @@
+{
+  "schema": "harmonic_lp_experiment_summary_v1",
+  "total_elapsed_s": 157.48,
+  "cases": [
+    {
+      "case_id": "d5_deg0_c1",
+      "degree": 5,
+      "bezout_bound": 64,
+      "d_top": 0,
+      "n_real_certified": 34,
+      "m1_certified": 17,
+      "m2_certified": 17,
+      "best_start_label": "d5_deg0_s1",
+      "elapsed_s": 8.07,
+      "certificate_file": "d5_deg0_c1.json"
+    },
+    {
+      "case_id": "d6_deg_plus1_c1",
+      "degree": 6,
+      "bezout_bound": 125,
+      "d_top": 1,
+      "n_real_certified": 35,
+      "m1_certified": 17,
+      "m2_certified": 18,
+      "best_start_label": "d6_plus1_gen",
+      "elapsed_s": 22.071,
+      "certificate_file": "d6_deg_plus1_c1.json"
+    },
+    {
+      "case_id": "d6_deg_minus1_c1",
+      "degree": 6,
+      "bezout_bound": 125,
+      "d_top": -1,
+      "n_real_certified": 35,
+      "m1_certified": 18,
+      "m2_certified": 17,
+      "best_start_label": "d6_minus1_gen",
+      "elapsed_s": 22.029,
+      "certificate_file": "d6_deg_minus1_c1.json"
+    },
+    {
+      "case_id": "d6_ico_plus11_c1",
+      "degree": 6,
+      "bezout_bound": 125,
+      "d_top": 11,
+      "n_real_certified": 37,
+      "m1_certified": 13,
+      "m2_certified": 24,
+      "best_start_label": "d6_ico_plus11_s0",
+      "elapsed_s": 37.837,
+      "certificate_file": "d6_ico_plus11_c1.json"
+    }
+  ]
+}

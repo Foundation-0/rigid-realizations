@@ -1,0 +1,6 @@
+name = "harmonic_poincare_hopf"
+version = "0.1.0"
+defaultTargets = ["HarmonicPoincareHopf"]
+
+[[lean_lib]]
+name = "HarmonicPoincareHopf"
